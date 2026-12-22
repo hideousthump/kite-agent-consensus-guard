@@ -32,9 +32,17 @@ export interface AgentConfig {
   timeoutMs: number;
 }
 
+/**
+ * Lifecycle status of an execution record:
+ * - PENDING: awaiting quorum verification
+ * - VERIFIED: quorum reached and receipt accepted
+ * - FAILED: verification or settlement failed
+ */
+export type ExecutionStatus = "PENDING" | "VERIFIED" | "FAILED";
+
 export interface ExecutionRecord {
   id: string;
-  status: "PENDING" | "VERIFIED" | "FAILED";
+  status: ExecutionStatus;
   timestamp: number;
   payloadDigest: string;
   receipt?: X402Receipt;
