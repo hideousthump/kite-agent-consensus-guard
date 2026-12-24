@@ -3,9 +3,18 @@ import { AgentConsensusGuard } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * Runs the end-to-end test suite for kite-agent-consensus-guard.
+ *
+ * The suite exercises three core flows:
+ * 1. Creating a pending operation through the consensus guard.
+ * 2. Generating and verifying an x402 payment receipt.
+ * 3. Re-submitting an operation with a valid receipt so it becomes VERIFIED.
+ */
 function runTests() {
   console.log("Running test suite for kite-agent-consensus-guard...");
 
+  // Shared engine configuration used across all test cases.
   const config = {
     agentId: "test-agent-001",
     accountAddress: "0x1111111111111111111111111111111111111111",
@@ -18,11 +27,13 @@ function runTests() {
   engine.initialize();
 
   // Test 1: Operation processing
+  // An operation submitted without a receipt should remain PENDING and receive an op_ id.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
   // Test 2: x402 receipt generation & verification
+  // Build a payment requirement, then generate a receipt bound to the configured payer.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -40,9 +51,11 @@ function runTests() {
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 3: Verified operation processing
+  // Supplying the verified receipt should transition the operation to VERIFIED.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
+  // Aggregate stats should reflect both operations, with exactly one verified.
   const stats = engine.getStats();
   assert.strictEqual(stats.totalRecords, 2);
   assert.strictEqual(stats.verifiedCount, 1);
