@@ -16,6 +16,10 @@ export class AgentConsensusGuard {
     this.paymentHandler = new X402PaymentHandler(privateKey, config.accountAddress);
   }
 
+  private isVerified(record: ExecutionRecord): boolean {
+    return record.status === "VERIFIED";
+  }
+
   public initialize(): void {
     console.log(`[AgentConsensusGuard] Initialized for agent ${this.config.agentId} on Kite Network (chainId: 2368)`);
   }
@@ -44,7 +48,7 @@ export class AgentConsensusGuard {
   public getStats(): { totalRecords: number; verifiedCount: number } {
     let verified = 0;
     for (const rec of this.records.values()) {
-      if (rec.status === "VERIFIED") verified++;
+      if (this.isVerified(rec)) verified++;
     }
     return { totalRecords: this.records.size, verifiedCount: verified };
   }
