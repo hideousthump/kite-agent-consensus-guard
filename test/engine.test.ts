@@ -50,6 +50,31 @@ function runTests() {
   assert.strictEqual(receipt.payer, config.accountAddress);
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
+  // Test 2b: Boundary checks on receipt verification
+  // A receipt must not verify against a requirement whose expiry window has already elapsed.
+  const expiredRequirement: X402PaymentRequirement = {
+    ...requirement,
+    nonce: "nonce-expired",
+    expiry: Date.now() - 1000,
+  };
+  const expiredReceipt = handler.generateReceipt(expiredRequirement);
+  assert.strictEqual(
+    handler.verifyReceipt(expiredReceipt, expiredRequirement),
+    false,
+    "expired requirement should not verify"
+  );
+
+  // A receipt must not verify if the required amount was tampered with after signing.
+  const tamperedRequirement: X402PaymentRequirement = {
+    ...requirement,
+    amount: requirement.amount + 1n,
+  };
+  assert.strictEqual(
+    handler.verifyReceipt(receipt, tamperedRequirement),
+    false,
+    "receipt should not verify against a mismatched amount"
+  );
+
   // Test 3: Verified operation processing
   // Supplying the verified receipt should transition the operation to VERIFIED.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
