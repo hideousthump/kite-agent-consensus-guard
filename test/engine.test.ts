@@ -58,9 +58,10 @@ function runTests() {
     expiry: Date.now() - 1000,
   };
   const expiredReceipt = handler.generateReceipt(expiredRequirement);
-  assert.strictEqual(
-    handler.verifyReceipt(expiredReceipt, expiredRequirement),
-    false,
+  assertReceiptRejected(
+    handler,
+    expiredReceipt,
+    expiredRequirement,
     "expired requirement should not verify"
   );
 
@@ -69,9 +70,10 @@ function runTests() {
     ...requirement,
     amount: requirement.amount + 1n,
   };
-  assert.strictEqual(
-    handler.verifyReceipt(receipt, tamperedRequirement),
-    false,
+  assertReceiptRejected(
+    handler,
+    receipt,
+    tamperedRequirement,
     "receipt should not verify against a mismatched amount"
   );
 
@@ -86,6 +88,18 @@ function runTests() {
   assert.strictEqual(stats.verifiedCount, 1);
 
   console.log("✅ All kite-agent-consensus-guard test assertions passed successfully!");
+}
+
+/**
+ * Asserts that a receipt is rejected by the payment handler for a given requirement.
+ */
+function assertReceiptRejected(
+  handler: X402PaymentHandler,
+  receipt: ReturnType<X402PaymentHandler["generateReceipt"]>,
+  requirement: X402PaymentRequirement,
+  message: string
+): void {
+  assert.strictEqual(handler.verifyReceipt(receipt, requirement), false, message);
 }
 
 runTests();
