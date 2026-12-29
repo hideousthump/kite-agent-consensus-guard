@@ -94,3 +94,107 @@ export interface ExecutionRecord {
   /** Accepted payment receipt, present once settlement is observed. */
   receipt?: X402Receipt;
 }
+
+/**
+ * Matches a 0x-prefixed 40-hex-character EVM address.
+ * Used by the boundary guards below to reject malformed addresses early.
+ */
+const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
+
+/**
+ * Boundary guard for {@link X402PaymentRequirement}.
+ *
+ * Rejects requirements that cannot be safely processed: non-positive amounts,
+ * invalid chain ids, malformed addresses, empty nonces, or non-finite expiries.
+ * Additive and non-breaking; existing callers are unaffected.
+ */
+export function isValidX402PaymentRequirement(
+  requirement: X402PaymentRequirement
+): boolean {
+  if (requirement === null || typeof requirement !== "object") {
+    return false;
+  }
+
+  if (requirement.scheme !== "x402") {
+    return false;
+  }
+
+  if (!Number.isInteger(requirement.chainId) || requirement.chainId <= 0) {
+    return false;
+  }
+
+  if (typeof requirement.amount !== "bigint" || requirement.amount <= 0n) {
+    return false;
+  }
+
+  if (!EVM_ADDRESS_PATTERN.test(requirement.payee)) {
+    return false;
+  }
+
+  if (!EVM_ADDRESS_PATTERN.test(requirement.tokenAddress)) {
+    return false;
+  }
+
+  if (typeof requirement.nonce !== "string" || requirement.nonce.length === 0) {
+    return false;
+  }
+
+  if (
+    !Number.isFinite(requirement.expiry) ||
+    !Number.isInteger(requirement.expiry) ||
+    requirement.expiry <= 0
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Boundary guard for {@link X402Receipt}.
+ *
+ * Rejects receipts with empty identifiers, malformed addresses, non-positive
+ * amounts, empty signatures, or non-finite timestamps.
+ */
+export function isValidX402Receipt(receipt: X402Receipt): boolean {
+  if (receipt === null || typeof receipt !== "object") {
+    return false;
+  }
+
+  if (typeof receipt.receiptId !== "string" || receipt.receiptId.length === 0) {
+    return false;
+  }
+
+  if (!EVM_ADDRESS_PATTERN.test(receipt.payer)) {
+    return false;
+  }
+
+  if (!EVM_ADDRESS_PATTERN.test(receipt.payee)) {
+    return false;
+  }
+
+  if (typeof receipt.amount !== "bigint" || receipt.amount <= 0n) {
+    return false;
+  }
+
+  if (typeof receipt.signature !== "string" || receipt.signature.length === 0) {
+    return false;
+  }
+
+  if (
+    !Number.isFinite(receipt.timestamp) ||
+    !Number.isInteger(receipt.timestamp) ||
+    receipt.timestamp <= 0
+  ) {
+    return false;
+  }
+
+  if (
+    receipt.blockNumber !== undefined &&
+    (!Number.isInteger(receipt.blockNumber) || receipt.blockNumber < 0)
+  ) {
+    return false;
+  }
+
+  return true;
+}
