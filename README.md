@@ -61,25 +61,34 @@ import { AgentConsensusGuard, X402PaymentHandler } from "@hideousthump/kite-agen
 
 // 1. Configure the Agent
 const config = {
-  agentId: "agent-alpha-01",
-  accountAddress: "0xYourKiteAddress...",
-  rpcEndpoint: "https://rpc-testnet.gokite.ai",
-  settlementThreshold: 1000000n,
-  timeoutMs: 5000,
+  agentId: "agent-alpha-01",          // Unique identifier for this agent instance
+  accountAddress: "0xYourKiteAddress...", // Kite Chain address used for settlement
+  rpcEndpoint: "https://rpc-testnet.gokite.ai", // Kite Testnet RPC (eip155:2368)
+  settlementThreshold: 1000000n,       // Minimum settlement amount in base units (bigint)
+  timeoutMs: 5000,                     // Per-operation timeout in milliseconds
 };
 
 // 2. Initialize the Engine
+//    The private key is used to sign x402 receipts and anchor state digests.
 const engine = new AgentConsensusGuard(config, process.env.AGENT_PRIVATE_KEY!);
 engine.initialize();
 
 // 3. Process an autonomous task
+//    `action` identifies the operation and `parameters` carries the task payload.
 const result = engine.processOperation({
   action: "agent_inference",
   parameters: { model: "deepseek-r1", context_window: 8192 }
 });
 
+// The returned digest is a tamper-resistant anchor for the operation result.
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+### 📝 Usage Notes
+
+* **Payment flow**: The first request without a payment header receives an HTTP 402 challenge. Clients should sign an x402 receipt on Kite Chain and retry with the `X-Payment-Receipt` header.
+* **Error handling**: Wrap `processOperation` calls in `try/catch` to handle timeout, insufficient settlement, and signature verification failures.
+* **BigInt values**: `settlementThreshold` must be passed as a `bigint` (note the `n` suffix) to avoid precision loss.
 
 ---
 
